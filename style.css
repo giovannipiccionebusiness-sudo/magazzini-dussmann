@@ -941,3 +941,6 @@ a.ddt-whatsapp-open:focus-visible { outline:3px solid #1f4e78; outline-offset:3p
 .ddt-page-tools button{min-width:44px;min-height:44px;margin:0}
 #ddtPagesCount{font-weight:700;color:#214f73}
 #ddtSourceActions{position:relative}
+
+#ddtFooter:not(.hidden){display:grid;gap:8px}
+#ddtAddSheetBtn{border:1px solid #b8ccdc}

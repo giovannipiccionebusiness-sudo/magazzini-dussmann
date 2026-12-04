@@ -392,6 +392,7 @@ function openDdtModal(){
 
 function closeDdtModal(){
   if (APP.ddtSaving) return;
+  $("ddtAddSheetDialog").close();
   closeDdtCamera();
   hide("ddtNativeCameraBtn");
   clearDdtScan();
@@ -516,6 +517,22 @@ function clearDdtScan(){
 }
 
 function toggleDdtSources(){ show("ddtSourceActions"); }
+function openDdtAddSheet(){
+  if (APP.ddtSaving || ddtScan?.busy) return;
+  const dialog = $("ddtAddSheetDialog");
+  if (!dialog.open) dialog.showModal();
+}
+function addDdtSheetFrom(source){
+  $("ddtAddSheetDialog").close();
+  if (APP.ddtSaving || ddtScan?.busy) return;
+  if (source === "camera") {
+    $("ddtScroll").scrollTop = 0;
+    openDdtCamera();
+  } else {
+    $("ddtFile").value = "";
+    $("ddtFile").click();
+  }
+}
 
 function renderDdtPages(){
   const scan = ddtScan, list = $("ddtPagesList"); list.replaceChildren();
@@ -534,7 +551,8 @@ function renderDdtPages(){
     card.append(tools);list.append(card);
   });
   $("ddtSaveBtn").disabled = !total || scan?.busy || !!APP.ddtSaving;
-  $("ddtSaveBtn").textContent = "Salva DDT in un PDF";
+  $("ddtSaveBtn").textContent = "Salva DDT PDF";
+  $("ddtAddSheetBtn").disabled = !!scan?.busy || !!APP.ddtSaving;
   $("ddtReview").classList.toggle("hidden",!total);
   $("ddtFooter").classList.toggle("hidden",!total);
   $("ddtSourceActions").querySelectorAll("button").forEach(b=>b.disabled=!!scan?.busy||!!APP.ddtSaving);
