@@ -944,3 +944,15 @@ a.ddt-whatsapp-open:focus-visible { outline:3px solid #1f4e78; outline-offset:3p
 
 #ddtFooter:not(.hidden){display:grid;gap:8px}
 #ddtAddSheetBtn{border:1px solid #b8ccdc}
+
+/* Camera mode has its own viewport and controls, outside the page-list scroll. */
+#ddtModal.ddt-camera-active .modal-card{height:calc(100dvh - 32px);grid-template-rows:auto minmax(0,1fr)}
+#ddtModal.ddt-camera-active #ddtScroll,
+#ddtModal.ddt-camera-active #ddtFooter{display:none}
+#ddtCameraPanel:not(.hidden){display:flex;flex-direction:column;min-height:0;gap:10px;padding:12px;box-sizing:border-box;overflow:hidden}
+#ddtCameraHint{flex:none;margin:0;font-size:.875rem;line-height:1.35;color:#52697a}
+.ddt-camera-viewport{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;container-type:size}
+#ddtCameraPanel .ddt-camera-frame{width:min(100%,calc((100dvh - 220px) * 210 / 297));max-width:none;flex:none}
+@supports (width:1cqw){#ddtCameraPanel .ddt-camera-frame{width:min(100cqw,calc(100cqh * 210 / 297))}}
+.ddt-camera-controls{flex:none;display:grid;grid-template-columns:1fr 2fr;gap:8px;padding-bottom:env(safe-area-inset-bottom)}
+.ddt-camera-controls .btn{margin:0;min-height:48px;padding:12px 8px}

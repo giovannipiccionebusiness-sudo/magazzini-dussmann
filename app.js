@@ -402,7 +402,7 @@ function closeDdtModal(){
 let ddtCameraRequest;
 
 async function openDdtCamera(){
-  if (ddtCameraRequest) return;
+  if (ddtCameraRequest || APP.ddtSaving || ddtScan?.busy) return;
 
   const request = {};
   ddtCameraRequest = request;
@@ -410,6 +410,8 @@ async function openDdtCamera(){
   $("ddtCaptureBtn").disabled = true;
   hide("ddtNativeCameraBtn");
   hide("ddtMsg");
+  $("ddtModal").classList.add("ddt-camera-active");
+  $("ddtTitle").textContent = "Scatta foglio " + ((ddtScan?.pages.reduce((n,p)=>n+p.count,0) || 0) + 1);
   show("ddtCameraPanel");
 
   try {
@@ -447,6 +449,8 @@ function closeDdtCamera(){
     video.srcObject = null;
   }
   hide("ddtCameraPanel");
+  $("ddtModal").classList.remove("ddt-camera-active");
+  $("ddtTitle").textContent = "Carica DDT";
 }
 
 function openNativeDdtCamera(){
