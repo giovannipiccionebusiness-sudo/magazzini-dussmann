@@ -933,3 +933,11 @@ a.ddt-whatsapp-open:focus-visible { outline:3px solid #1f4e78; outline-offset:3p
 .notification-item>span:not(.notification-kind):not(.notification-open){font-size:.875rem;line-height:1.4;}
 .notification-item time{font-size:.75rem;color:#617785;}
 .notification-open{color:#24577d;font-size:.8rem;font-weight:700;}
+
+/* DDT pages stay readable on a phone. */
+.ddt-page-card{border:1px solid #d6e0e7;border-radius:16px;padding:12px;margin:12px 0;background:#fff;min-width:0}
+.ddt-page-card img{display:block;width:100%;max-height:400px;object-fit:contain;background:#f4f7fa;border-radius:10px;margin-bottom:12px}
+.ddt-page-tools{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:8px}
+.ddt-page-tools button{min-width:44px;min-height:44px;margin:0}
+#ddtPagesCount{font-weight:700;color:#214f73}
+#ddtSourceActions{position:relative}

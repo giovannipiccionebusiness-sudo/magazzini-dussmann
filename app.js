@@ -391,6 +391,7 @@ function openDdtModal(){
 }
 
 function closeDdtModal(){
+  if (APP.ddtSaving) return;
   closeDdtCamera();
   hide("ddtNativeCameraBtn");
   clearDdtScan();
@@ -504,63 +505,68 @@ window.addEventListener("pagehide", closeDdtCamera);
 let ddtScan;
 
 function clearDdtScan(){
-  if (ddtScan) ddtScan.urls.forEach(url => URL.revokeObjectURL(url));
+  if (ddtScan) ddtScan.pages.forEach(page => { if(page.url) URL.revokeObjectURL(page.url); });
   ddtScan = undefined;
+  $("ddtPagesList").replaceChildren();
   $("ddtPreview").removeAttribute("src");
-  hide("ddtPreview");
-  hide("ddtReview");
-  hide("ddtFooter");
+  hide("ddtPreview"); hide("ddtReview"); hide("ddtFooter");
   show("ddtSourceActions");
-  $("ddtReplaceBtn").setAttribute("aria-expanded", "false");
+  $("ddtSourceActions").querySelectorAll("button").forEach(b=>b.disabled=false);
+  APP.ddtUploadAttempt = null;
 }
 
-function toggleDdtSources(){
-  const button = $("ddtReplaceBtn");
-  const expanded = button.getAttribute("aria-expanded") === "true";
-  button.setAttribute("aria-expanded", String(!expanded));
-  if (expanded) {
-    closeDdtCamera();
-    hide("ddtNativeCameraBtn");
-    hide("ddtSourceActions");
-  } else {
-    show("ddtSourceActions");
-    $("ddtScroll").scrollTop = 0;
-  }
-}
+function toggleDdtSources(){ show("ddtSourceActions"); }
 
+function renderDdtPages(){
+  const scan = ddtScan, list = $("ddtPagesList"); list.replaceChildren();
+  const total = scan?.pages.reduce((n,p)=>n+p.count,0) || 0;
+  $("ddtPagesCount").textContent = total + (total === 1 ? " pagina · Un unico PDF" : " pagine · Un unico PDF");
+  (scan?.pages || []).forEach((page,index) => {
+    const card = document.createElement("div"); card.className = "ddt-page-card";
+    if (!page.pdf) { const image=document.createElement("img"); image.src=page.url; image.alt="Pagina "+(index+1); image.loading="lazy"; card.append(image); }
+    const label=document.createElement("strong"); label.textContent=page.pdf ? "PDF · "+page.count+" pagine" : "Pagina "+(index+1); card.append(label);
+    const tools=document.createElement("div"); tools.className="ddt-page-tools";
+    const button=(text,aria,action,disabled=false)=>{const b=document.createElement("button");b.type="button";b.className="mag-text-button";b.textContent=text;b.setAttribute("aria-label",aria);b.disabled=disabled||scan.busy||!!APP.ddtSaving;b.onclick=action;tools.append(b);};
+    if(page.pdf) button("Apri PDF","Apri PDF aggiunto",()=>DDTPDFViewer.open({title:"PDF aggiunto al DDT",filename:page.file.name,load:()=>page.file.arrayBuffer()}));
+    button("↑","Sposta elemento "+(index+1)+" prima",()=>moveDdtPage(index,-1),index===0);
+    button("↓","Sposta elemento "+(index+1)+" dopo",()=>moveDdtPage(index,1),index===scan.pages.length-1);
+    button("Elimina","Elimina elemento "+(index+1),()=>removeDdtPage(index));
+    card.append(tools);list.append(card);
+  });
+  $("ddtSaveBtn").disabled = !total || scan?.busy || !!APP.ddtSaving;
+  $("ddtSaveBtn").textContent = "Salva DDT in un PDF";
+  $("ddtReview").classList.toggle("hidden",!total);
+  $("ddtFooter").classList.toggle("hidden",!total);
+  $("ddtSourceActions").querySelectorAll("button").forEach(b=>b.disabled=!!scan?.busy||!!APP.ddtSaving);
+}
+function changeDdtPages(){ ddtScan.output=null; APP.ddtUploadAttempt=null; renderDdtPages(); }
+function moveDdtPage(index,direction){
+  const scan=ddtScan;if(!scan||scan.busy||APP.ddtSaving)return;
+  const target=index+direction;if(target<0||target>=scan.pages.length)return;
+  [scan.pages[index],scan.pages[target]]=[scan.pages[target],scan.pages[index]];changeDdtPages();
+}
+function removeDdtPage(index){
+  const scan=ddtScan;if(!scan||scan.busy||APP.ddtSaving)return;
+  const [page]=scan.pages.splice(index,1);if(page?.url)URL.revokeObjectURL(page.url);changeDdtPages();
+  setMsg("ddtMsg",scan.pages.length?"Pagina eliminata. Controlla l’ordine delle pagine.":"Aggiungi una foto o un PDF del DDT.","info");
+}
 async function previewDdt(input){
-  const file = input.files[0];
-  if (!file) return;
-  const cameraInput = $("ddtCamera");
-  if (input === cameraInput) $("ddtFile").files = cameraInput.files;
-  cameraInput.value = "";
-  closeDdtCamera(); hide("ddtNativeCameraBtn"); clearDdtScan();
-  hide("ddtSourceActions"); $("ddtScroll").scrollTop = 0;
-  const saveButton = $("ddtSaveBtn"); saveButton.disabled = true;
-  const url = URL.createObjectURL(file);
-  const scan = {original:file,urls:[url],ready:false}; ddtScan = scan;
+  const files=Array.from(input.files || []);input.value="";
+  if(!files.length||APP.ddtSaving||ddtScan?.busy)return;
+  closeDdtCamera();hide("ddtNativeCameraBtn");
+  const scan=ddtScan || (ddtScan={pages:[],busy:false,output:null});
+  scan.busy=true;renderDdtPages();setMsg("ddtMsg","Preparazione delle pagine…","info");
   try {
-    const {width,height} = await ddtImageDimensions(url);
-    if (ddtScan !== scan) return;
-    scan.ready = true;
-    // Full frame only: the blue overlay is a visual guide, never part of the file.
-    const transfer = new DataTransfer(); transfer.items.add(scan.original);
-    $("ddtFile").files = transfer.files;
-    $("ddtPreview").src = url; show("ddtPreview");
-    const low = Math.max(width,height) < 1920;
-    setMsg("ddtMsg", low
-      ? "Risoluzione bassa ("+width+" × "+height+" pixel): per leggere tutto il DDT è consigliabile scattare una nuova foto con il telefono."
-      : "Foto pronta. Controlla che tutto il foglio e i caratteri piccoli siano leggibili, poi premi Salva DDT.", low ? "err" : "info");
-  } catch {
-    if (ddtScan !== scan) return;
-    setMsg("ddtMsg", "Immagine non leggibile. Scegli una foto JPEG o PNG del DDT.", "err");
-    return;
-  } finally {
-    if (ddtScan === scan) {
-      saveButton.disabled = !scan.ready;
-      show("ddtReview"); show("ddtFooter");
-    }
-  }
+    if(files.length>30 || files.reduce((n,f)=>n+f.size,0)+scan.pages.reduce((n,p)=>n+p.file.size,0)>60*1024*1024)throw new Error("Troppi file o dimensione totale superiore a 60 MB.");
+    const additions=[];
+    for(const file of files){ additions.push(await DDTPages.inspect(file)); DDTPages.checkCollection([...scan.pages,...additions]); }
+    if(ddtScan!==scan)return;
+    additions.forEach(page=>{if(!page.pdf)page.url=URL.createObjectURL(page.file);});
+    scan.pages.push(...additions);scan.output=null;APP.ddtUploadAttempt=null;
+    const low=scan.pages.some(p=>!p.pdf&&Math.max(p.width,p.height)<1920);
+    setMsg("ddtMsg",low?"Una foto ha risoluzione bassa. Controlla che i caratteri piccoli siano leggibili prima di salvare.":"Aggiungi gli altri fogli, controlla l’ordine delle pagine e salva tutto in un unico PDF.",low?"warn":"info");
+  }catch(error){if(ddtScan===scan)setMsg("ddtMsg",error.message || "File non leggibile. Le pagine precedenti sono state mantenute.","err");}
+  finally{if(ddtScan===scan){scan.busy=false;renderDdtPages();}}
 }
 
 const DDT_MAX_UPLOAD_BYTES = 7 * 1024 * 1024;
@@ -594,8 +600,8 @@ async function resizeImageToJpegBase64(file, maxEdge = 3200, quality = 0.97){
 }
 
 async function saveDdt(){
-  if (APP.ddtSaving) return;
-  const file = $("ddtFile").files && $("ddtFile").files[0];
+  if (APP.ddtSaving || ddtScan?.busy) return;
+  const scan = ddtScan;
   const note = $("ddtNote").value.trim();
   const sede = $("sede").value;
 
@@ -604,20 +610,26 @@ async function saveDdt(){
     return;
   }
 
-  if (!file) {
-    setMsg("ddtMsg", "Seleziona una foto del DDT.", "err");
+  if (!scan?.pages.length) {
+    setMsg("ddtMsg", "Aggiungi almeno una pagina del DDT.", "err");
     return;
   }
 
   try {
     APP.ddtSaving = true;
+    renderDdtPages();
+    startProgress("Preparazione DDT", "Unisco le pagine in un PDF…");
+    const file = scan.output || await DDTPages.build(scan.pages,(page,total)=>{
+      $("progressText").textContent = "Preparazione elemento " + page + " di " + total + "…";
+    });
+    scan.output = file;
     const identity = [String(APP.user.operatoreId),sede,note].join('|');
     if (!APP.ddtUploadAttempt || APP.ddtUploadAttempt.file !== file || APP.ddtUploadAttempt.identity !== identity) APP.ddtUploadAttempt = {file,identity,id:crypto.randomUUID()};
-    startProgress("Preparazione DDT", "Preparazione della foto in alta qualità…");
+    startProgress("Preparazione DDT", "Preparazione del PDF…");
 
     const dataUrl = await resizeImageToJpegBase64(file);
 
-    startProgress("Caricamento DDT", "Invio della foto in alta qualità. Attendi la conferma senza chiudere questa schermata.");
+    startProgress("Caricamento DDT", "Invio del PDF. Attendi la conferma senza chiudere questa schermata.");
     APP.ddtSlowTimer = setTimeout(() => {
       $("progressText").textContent = "Il caricamento è ancora in corso. Con una foto grande o una connessione lenta può richiedere più tempo.";
     }, 15000);
@@ -637,8 +649,9 @@ async function saveDdt(){
 
     setMsg("ddtMsg", "DDT salvato correttamente.", "ok");
 
+    APP.ddtSaving = false;
     closeDdtModal();
-    setMsg("mainMsg", "DDT salvato correttamente.", "ok");
+    setMsg("mainMsg", "DDT salvato correttamente in un unico PDF.", "ok");
     $("ddtUploadSuccess").showModal();
 
   } catch (err) {
@@ -649,6 +662,7 @@ async function saveDdt(){
   } finally {
     clearTimeout(APP.ddtSlowTimer);
     APP.ddtSaving = false;
+    if (ddtScan === scan) renderDdtPages();
   }
 }
 

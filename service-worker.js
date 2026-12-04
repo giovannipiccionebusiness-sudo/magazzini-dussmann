@@ -1,4 +1,4 @@
-const VERSION = "1.8.36";
+const VERSION = "1.8.37";
 const CACHE_PREFIX = "magazzini-dussmann-";
 const CACHE_NAME = CACHE_PREFIX + VERSION;
 
@@ -6,6 +6,8 @@ const FILES_TO_CACHE = [
   "./index.html",
   "./style.css?v=" + VERSION,
   "./app.js?v=" + VERSION,
+  "./ddt-pages.js?v=" + VERSION,
+  "./pdf-lib.min.js?v=" + VERSION,
   "./notifications.js?v=" + VERSION,
   "./pdf-viewer.js?v=" + VERSION,
   "./pdf-viewer.css?v=" + VERSION,
@@ -48,7 +50,7 @@ self.addEventListener("fetch", event => {
       return await cache.match("./index.html") || Response.error();
     }));
   } else if (url.pathname.endsWith("/magazzino-home.webp") ||
-      (url.searchParams.get("v") === VERSION && /\/(notifications\.js|uploaded-ddt\.js|stock-check\.js|stock-check\.css|app\.js|ddt-push\.js|ddt-whatsapp\.js|style\.css|pdf-viewer\.js|pdf-viewer\.css)$/.test(url.pathname))) {
+      (url.searchParams.get("v") === VERSION && /\/(ddt-pages\.js|pdf-lib\.min\.js|notifications\.js|uploaded-ddt\.js|stock-check\.js|stock-check\.css|app\.js|ddt-push\.js|ddt-whatsapp\.js|style\.css|pdf-viewer\.js|pdf-viewer\.css)$/.test(url.pathname))) {
     event.respondWith(caches.open(CACHE_NAME).then(async cache => await cache.match(request) || fetch(request)));
   }
 });
