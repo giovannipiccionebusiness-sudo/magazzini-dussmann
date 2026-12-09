@@ -1154,7 +1154,8 @@ async function loadRegisteredOrders(){
   registeredOrdersRequest = controller;
   status.textContent = source === "responsabile" ? "Caricamento dei PDF della sede…" : "Caricamento dei tuoi ordini…";
   list.replaceChildren();
-  const timeout = setTimeout(() => controller.abort(), 30000);
+  let timedOut = false;
+  const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, 60000);
   try {
     async function readOrders(action){
       const body = new URLSearchParams({ action, session: user.orderHistoryToken });
@@ -1175,7 +1176,11 @@ async function loadRegisteredOrders(){
     renderRegisteredOrderList(orders,source,list);
   } catch (error) {
     if (registeredOrdersRequest === controller && APP.user === user) {
-      status.textContent = error.message || "Registro non raggiungibile. Riprova.";
+      status.textContent = timedOut
+        ? "Il registro sta impiegando più tempo del previsto. Premi Aggiorna ordini per riprovare."
+        : (error.name === "AbortError" || error.name === "TypeError"
+          ? "Collegamento al registro interrotto. Controlla la connessione e premi Aggiorna ordini."
+          : error.message || "Registro non raggiungibile. Riprova.");
       if (error.sessionRequired) show("myOrdersReconnect");
     }
   } finally {
