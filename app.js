@@ -142,7 +142,14 @@ async function initApp(){
     const sel = $("operatoreSelect");
     sel.innerHTML = '<option value="">Seleziona operatore</option>';
 
-    (data.operatori || []).forEach(op => {
+    const operatori = [...(data.operatori || [])];
+    const rosaIndex = operatori.findIndex(op => String(op.nome).trim().toLowerCase() === "rosa");
+    if (rosaIndex >= 0) {
+      const [rosa] = operatori.splice(rosaIndex, 1);
+      const samanthaIndex = operatori.findIndex(op => String(op.nome).trim().toLowerCase() === "samantha");
+      operatori.splice(samanthaIndex >= 0 ? samanthaIndex + 1 : operatori.length, 0, rosa);
+    }
+    operatori.forEach(op => {
       const opt = document.createElement("option");
       opt.value = op.id;
       opt.textContent = op.nome + (op.sedeAssegnata ? " - " + op.sedeAssegnata : "");
