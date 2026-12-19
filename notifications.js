@@ -114,5 +114,5 @@ if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('messag
   if(event.data?.type==='DDT_NOTIFICATION_RECEIVED' && APP.user)setTimeout(()=>refreshNotifications(),1000);
 });
 setInterval(()=>{
-  if(APP.user && document.visibilityState==='visible' && Date.now()-notificationInbox.last>($('notificationsDialog').open?10000:30000))refreshNotifications();
+  if(APP.user && document.visibilityState==='visible' && Date.now()-notificationInbox.last>($('notificationsDialog').open?30000:120000))refreshNotifications();
 },10000);

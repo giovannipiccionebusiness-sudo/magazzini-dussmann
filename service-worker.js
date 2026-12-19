@@ -1,4 +1,4 @@
-const VERSION = "1.8.41";
+const VERSION = "1.8.42";
 const CACHE_PREFIX = "magazzini-dussmann-";
 const CACHE_NAME = CACHE_PREFIX + VERSION;
 
